@@ -1,17 +1,37 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { usePathname, useRouter } from "@/i18n/navigation";
-import { routing } from "@/i18n/routing";
+import { routing, defaultLocale, type Locale } from "@/i18n/routing";
 
 export default function LangSwitcher() {
   const locale = useLocale();
-  const router = useRouter();
-  const pathname = usePathname();
   const t = useTranslations("LangSwitcher");
 
+  function buildLocalePath(targetLocale: string) {
+    // Get the current pathname from window.location
+    const fullPath = window.location.pathname;
+
+    // Strip the current locale prefix to get the "raw" path
+    let rawPath = fullPath;
+    for (const loc of routing.locales) {
+      if (fullPath === `/${loc}` || fullPath.startsWith(`/${loc}/`)) {
+        rawPath = fullPath.slice(`/${loc}`.length) || "/";
+        break;
+      }
+    }
+
+    // For the default locale, serve from root (no prefix)
+    if (targetLocale === defaultLocale) {
+      return rawPath === "/" ? "/" : rawPath;
+    }
+
+    // For other locales, add the locale prefix
+    return rawPath === "/" ? `/${targetLocale}` : `/${targetLocale}${rawPath}`;
+  }
+
   function handleChange(newLocale: string) {
-    router.replace(pathname, { locale: newLocale });
+    if (newLocale === locale) return;
+    window.location.href = buildLocalePath(newLocale);
   }
 
   return (
@@ -28,7 +48,7 @@ export default function LangSwitcher() {
                 : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
             }`}
           >
-            {t(loc)}
+            {t(loc as Locale)}
           </button>
         ))}
       </div>

@@ -1,89 +1,124 @@
-# Next.js + next-intl i18n Project Setup
+# Next.js + next-intl Static Export (i18n)
 
-Initialized a **Next.js 16** project with **next-intl** for internationalization
+A **statically exported** Next.js 16 application with full internationalization using **next-intl**, featuring the "as-needed" locale prefix pattern — the default locale (`en`) is served at `/` without prefix, while other locales use `/id`, `/ja`.
 
-### Stack Installed
-- **Next.js 16.1.6** (App Router, Turbopack)
+## Stack
+
+- **Next.js 16.1.6** (App Router, Turbopack, `output: "export"`)
 - **TypeScript**, **Tailwind CSS v4**, **ESLint**
 - **Prettier** + `prettier-plugin-tailwindcss`
-- **shadcn/ui** (default config)
-- **next-intl** (locale-based routing)
+- **shadcn/ui** (Radix UI)
+- **next-intl** (static i18n)
+- **next-themes** (dark mode)
+- **Zustand** (state management demo)
 
-### Locales Configured
-- `en` (English) — default
-- `id` (Indonesian)
+## Locales
+
+| Locale | Language   | URL Pattern           |
+| ------ | ---------- | --------------------- |
+| `en`   | English    | `/` (no prefix)       |
+| `id`   | Indonesian | `/id`, `/id/examples` |
+| `ja`   | Japanese   | `/ja`, `/ja/examples` |
 
 ## Project Structure
 
 ```
 src/
 ├── app/
+│   ├── layout.tsx            ← Root layout (default locale, serves "/")
+│   ├── page.tsx              ← Root home page (English, no prefix)
+│   ├── examples/
+│   │   └── page.tsx          ← Root examples page (English, no prefix)
 │   ├── [locale]/
-│   │   ├── layout.tsx    ← Locale layout with NextIntlClientProvider
-│   │   └── page.tsx      ← Demo page with translated content + locale switch
-│   └── globals.css       ← Tailwind + shadcn CSS variables
+│   │   ├── layout.tsx        ← Locale layout with NextIntlClientProvider
+│   │   ├── page.tsx          ← Locale home page ("/en", "/id", "/ja")
+│   │   └── examples/
+│   │       └── page.tsx      ← Locale examples page
+│   └── globals.css           ← Tailwind + shadcn CSS variables + font imports
+├── components/
+│   ├── lang-switcher.tsx     ← Client-side language switcher (window.location)
+│   ├── server-info.tsx       ← Server component (build-time rendered)
+│   ├── counter.tsx           ← Client component (useState)
+│   ├── counter-zustand.tsx   ← Client component (Zustand store)
+│   ├── theme-provider.tsx    ← next-themes provider
+│   └── theme-toggle.tsx      ← Light/dark/system toggle
 ├── i18n/
-│   ├── routing.ts        ← Central routing config (locales, defaultLocale)
-│   ├── navigation.ts     ← Locale-aware Link, useRouter, etc.
-│   └── request.ts        ← Server request config (loads translation JSON)
-├── lib/
-│   └── utils.ts          ← shadcn cn() utility
-└── proxy.ts              ← Locale middleware (Next.js 16 uses proxy.ts)
-messages/
-├── en.json               ← English translations
-└── id.json               ← Indonesian translations
+│   ├── routing.ts            ← Routing config (locales, defaultLocale)
+│   ├── navigation.ts         ← Locale-aware Link, useRouter, etc.
+│   ├── request.ts            ← Server request config (loads translation JSON)
+│   └── locales/
+│       ├── en.json           ← English translations
+│       ├── id.json           ← Indonesian translations
+│       └── ja.json           ← Japanese translations
+├── store/
+│   └── counter-store.ts      ← Zustand counter store
+└── lib/
+    └── utils.ts              ← shadcn cn() utility
 ```
 
 ## Key Files
 
-| File | Purpose |
-|------|---------|
-| `next.config.ts` | Wrapped with `createNextIntlPlugin()` |
-| `routing.ts` | Defines supported locales (`en`, `id`) and default |
-| `proxy.ts` | Handles locale detection and routing |
-| `request.ts` | Loads message JSON based on resolved locale |
-| `navigation.ts` | Exports locale-aware `Link`, `useRouter`, etc. |
-| `layout.tsx` | Validates locale, provides `NextIntlClientProvider` |
-| `page.tsx` | Demo page with `useTranslations` and locale switch |
+| File                      | Purpose                                                   |
+| ------------------------- | --------------------------------------------------------- |
+| `next.config.ts`          | `output: "export"`, wrapped with `createNextIntlPlugin()` |
+| `routing.ts`              | Defines supported locales and `localePrefix: "always"`    |
+| `request.ts`              | Loads message JSON based on resolved locale               |
+| `navigation.ts`           | Exports locale-aware `Link`, `useRouter`, etc.            |
+| `app/layout.tsx`          | Root layout for default locale (no prefix)                |
+| `app/[locale]/layout.tsx` | Locale layout with `NextIntlClientProvider`               |
+| `lang-switcher.tsx`       | Client-side navigation between static locale pages        |
 
+## How It Works
 
----
+Since `output: "export"` generates **static HTML** (no Node.js server), the app uses a two-layer routing approach:
 
----
+1. **`[locale]` routes** — `localePrefix: "always"` generates `/en`, `/id`, `/ja` folders via `generateStaticParams`
+2. **Root-level routes** — Dedicated pages at `/` and `/examples` hardcoded to the default locale (`en`)
+3. **Language switcher** — Uses `window.location.href` for full-page navigation (default locale → `/`, others → `/{locale}`)
 
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+> **Note:** Middleware (`proxy.ts`) is **not used** — it doesn't execute in static export. Cookie-based locale detection is also unavailable.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# Install dependencies
+bun install
+
+# Development server
+bun run dev
+
+# Build static export
+bun run build
+
+# Preview the static build
+bunx serve out
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The static output is generated in the `out/` directory and can be deployed to any static hosting provider (Netlify, Cloudflare Pages, GitHub Pages, etc.).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build Output
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+Route (app)
+┌ ○ /                    ← English (default, no prefix)
+├ ● /[locale]            ← /en, /id, /ja
+├ ● /[locale]/examples   ← /en/examples, /id/examples, /ja/examples
+└ ○ /examples            ← English examples (no prefix)
 
-## Learn More
+○  (Static)  prerendered as static content
+●  (SSG)     prerendered as static HTML (uses generateStaticParams)
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Adding a New Page
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+To add a new page (e.g., `/about`):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Create `src/app/[locale]/about/page.tsx` — the locale-prefixed version
+2. Create `src/app/about/page.tsx` — the root version for the default locale (hardcode `locale = "en"`)
+3. Add translation keys to all locale JSON files in `src/i18n/locales/`
 
-## Deploy on Vercel
+## Adding a New Locale
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Add the locale code to `locales` array in `src/i18n/routing.ts`
+2. Create a new translation file in `src/i18n/locales/{locale}.json`
+3. Add the locale label to `LangSwitcher` translations in all existing locale files
